@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Double Integration Virtual Lab</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f8;
+    text-align: center;
+}
+
+.container {
+    background: white;
+    padding: 20px;
+    margin: 30px auto;
+    width: 80%;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+input {
+    padding: 8px;
+    margin: 5px;
+    width: 120px;
+}
+
+button {
+    padding: 10px 20px;
+    margin: 10px;
+    background: #007BFF;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+
+#output {
+    margin-top: 20px;
+    text-align: left;
+    padding: 10px;
+    background: #eef;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Double Integration Virtual Lab</h2>
+
+    <p>Enter function f(x,y):</p>
+    <input id="func" value="x*y">
+
+    <h3>Limits</h3>
+    y: <input id="y1" value="0"> to <input id="y2" value="x"><br>
+    x: <input id="x1" value="0"> to <input id="x2" value="2"><br>
+
+    <button onclick="solve()">Solve</button>
+
+    <div id="output"></div>
+    <div id="graph"></div>
+</div>
+
+<script>
+function numericIntegrate(f, x1, x2, y1Func, y2Func) {
+    let steps = 50;
+    let dx = (x2 - x1) / steps;
+    let total = 0;
+
+    for (let i = 0; i < steps; i++) {
+        let x = x1 + i * dx;
+
+        let y1 = y1Func(x);
+        let y2 = y2Func(x);
+        let dy = (y2 - y1) / steps;
+
+        for (let j = 0; j < steps; j++) {
+            let y = y1 + j * dy;
+            total += f(x, y) * dx * dy;
+        }
+    }
+
+    return total;
+}
+
+function solve() {
+    let fStr = document.getElementById("func").value;
+    let x1 = parseFloat(document.getElementById("x1").value);
+    let x2 = parseFloat(document.getElementById("x2").value);
+    let y1Str = document.getElementById("y1").value;
+    let y2Str = document.getElementById("y2").value;
+
+    let f = (x,y) => math.evaluate(fStr, {x:x, y:y});
+    let y1Func = (x) => math.evaluate(y1Str, {x:x});
+    let y2Func = (x) => math.evaluate(y2Str, {x:x});
+
+    let result = numericIntegrate(f, x1, x2, y1Func, y2Func);
+
+    document.getElementById("output").innerHTML = `
+        <h3>Steps:</h3>
+        1. Given: ∬ ${fStr} dA<br>
+        2. Limits: y = ${y1Str} to ${y2Str}, x = ${x1} to ${x2}<br>
+        3. Numerical Approximation Used<br>
+        <h3>Result: ${result.toFixed(4)}</h3>
+    `;
+
+    drawGraph(fStr, x1, x2);
+}
+
+function drawGraph(fStr, x1, x2) {
+    let x = [], y = [], z = [];
+
+    for (let i = 0; i < 30; i++) {
+        let row = [];
+        let xi = x1 + (x2-x1)*i/30;
+        x.push(xi);
+
+        for (let j = 0; j < 30; j++) {
+            let yj = j/10;
+            if (i === 0) y.push(yj);
+
+            let val = math.evaluate(fStr, {x: xi, y: yj});
+            row.push(val);
+        }
+        z.push(row);
+    }
+
+    let data = [{
+        z: z,
+        x: x,
+        y: y,
+        type: 'surface'
+    }];
+
+    Plotly.newPlot('graph', data);
+}
+</script>
+
+</body>
+</html>
